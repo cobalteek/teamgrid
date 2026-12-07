@@ -1,4 +1,16 @@
 <script setup lang="ts">
+definePageMeta({
+  middleware: async () => {
+    const auth = useAuthStore()
+    await auth.init()
+    if (!auth.isAuthed) return
+    if (!auth.user?.emailVerifiedAt) {
+      return navigateTo({ path: '/verify-email', query: { email: auth.user?.email } })
+    }
+    return navigateTo('/dashboard')
+  },
+})
+
 const { activeBranch } = useAppConfig()
 
 const auth = useAuthStore()
