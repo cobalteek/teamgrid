@@ -28,5 +28,11 @@ export default defineEventHandler(async (event) => {
     name: user.name,
     gender: user.gender,
     emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
+    isDeveloperAdmin:
+      user.isDeveloperAdmin ||
+      (process.env.DEVELOPER_ADMIN_EMAILS ?? process.env.NOTIFICATION_ADMIN_EMAILS ?? '')
+        .split(',')
+        .map((email) => email.trim().toLowerCase())
+        .includes(user.email.toLowerCase()),
   }
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Modal from './Modal.vue'
 
-const props = defineProps<{
+defineProps<{
   modelValue: boolean
   message: string
   isLoading: boolean
@@ -17,10 +17,8 @@ type Checkbox = {
 }
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', v: boolean): void
-  (e: 'update:checkbox', v: boolean): void
-  (e: 'close'): void
-  (e: 'submit'): void
+  (e: 'update:modelValue' | 'update:checkbox', v: boolean): void
+  (e: 'close' | 'submit'): void
 }>()
 
 function onUpdateModelValue(value: boolean) {
@@ -57,6 +55,7 @@ function setValue(value: boolean) {
         </p>
         <label
           v-for="checkbox in checkboxes"
+          :key="checkbox.text"
           class="mt-2 flex w-full max-w-[320px] cursor-pointer items-start gap-3 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] p-3 text-left text-sm leading-5 transition hover:border-[var(--text-blue)]"
         >
           <input
@@ -76,14 +75,18 @@ function setValue(value: boolean) {
         </label>
         <div class="my-3 flex justify-end gap-4">
           <button
+            type="button"
+            class="cursor-pointer rounded-md bg-[var(--btn-bg)] px-4 py-2 text-[var(--btn-text)] hover:text-[var(--text-soft)] disabled:cursor-not-allowed {{ isLoading ? 'opacity-50' : '' }}"
+            :disabled="isLoading"
             @click="handleCancel"
-            class="px-4 py-2 rounded-md bg-[var(--btn-bg)] text-[var(--btn-text)] hover:text-[var(--text-soft)] {{ isLoading ? 'opacity-50 cursor-not-allowed' : '' }}"
           >
             {{ cancelText ? $t(cancelText) : $t('ui.cancel') }}
           </button>
           <button
+            type="button"
+            class="cursor-pointer rounded-md bg-[var(--btn-bg)] px-4 py-2 text-[var(--btn-text)] hover:text-[var(--btn-delete-hover-bg)] disabled:cursor-not-allowed {{ isLoading ? 'opacity-50' : '' }}"
+            :disabled="isLoading"
             @click="handleSubmit"
-            class="px-4 py-2 rounded-md bg-[var(--btn-bg)] text-[var(--btn-text)] hover:text-[var(--btn-delete-hover-bg)] {{ isLoading ? 'opacity-50 cursor-not-allowed' : '' }}"
           >
             {{ submitText ? $t(submitText) : $t('ui.confirm') }}
           </button>

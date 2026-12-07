@@ -11,4 +11,5 @@ export type Position = {
   color: string
   salaryType: SalaryType | null
   salaryAmount: number | null
+  unpaidBreakMinutes: number | null
 }

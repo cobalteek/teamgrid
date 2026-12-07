@@ -35,6 +35,17 @@ type Field = {
   placeholder: string
   required?: boolean
   disabled?: boolean
+  min?: number
+  max?: number
+  step?: number
+  options?: readonly ComboboxOption[]
+  allowCustomValue?: boolean
+}
+
+type ComboboxOption = {
+  value: string | number
+  label: string
+  description?: string
 }
 
 function getDeepValue(obj: unknown, path: string): unknown {
@@ -60,7 +71,7 @@ function setDeepValue(obj: Record<string, unknown>, path: string, value: unknown
   deepParent[last] = value
 }
 
-function updateField(key: string, value: string) {
+function updateField(key: string, value: unknown) {
   setDeepValue(props.modelValue, key, value)
 }
 
@@ -108,6 +119,20 @@ const formattedDate = computed(() => (props.date ? formatDate(props.date) : ''))
               :placeholder="$t(field.placeholder)"
               :required="field.required ?? false"
               :disabled="field.disabled ?? false"
+              :min="field.min"
+              :max="field.max"
+              :step="field.step"
+              @update:model-value="updateField(field.key, $event)"
+            />
+            <SearchableCombobox
+              v-else-if="field.type === 'combobox'"
+              :model-value="(getDeepValue(modelValue, field.key) as string | number | null | undefined) ?? null"
+              :options="field.options ?? []"
+              :placeholder="$t(field.placeholder)"
+              :no-options-text="$t('ui.noSearchResults')"
+              :required="field.required ?? false"
+              :disabled="field.disabled ?? false"
+              :allow-custom-value="field.allowCustomValue ?? false"
               @update:model-value="updateField(field.key, $event)"
             />
             <input
@@ -129,7 +154,7 @@ const formattedDate = computed(() => (props.date ? formatDate(props.date) : ''))
             :value="getDeepValue(modelValue, select.key) ?? ''"
             :required="select.required"
             :disabled="select.disabled ?? false"
-            class="min-h-11 rounded border border-[var(--input-border)] bg-[var(--input-bg)] pl-3 text-[var(--input-text)] disabled:cursor-not-allowed disabled:opacity-50"
+            class="min-h-11 cursor-pointer rounded border border-[var(--input-border)] bg-[var(--input-bg)] pl-3 text-[var(--input-text)] disabled:cursor-not-allowed disabled:opacity-50"
             @input="onSelectChange($event, select)"
           >
             <option disabled :value="select.placeholderValue ?? ''">
@@ -145,7 +170,7 @@ const formattedDate = computed(() => (props.date ? formatDate(props.date) : ''))
           <div class="flex gap-2">
             <button
               type="button"
-              class="px-4 py-2 rounded-md bg-[var(--btn-bg)] text-[var(--btn-text)] hover:text-[var(--text-soft)] {{ isLoading ? 'opacity-50 cursor-not-allowed' : '' }}"
+              class="cursor-pointer rounded-md bg-[var(--btn-bg)] px-4 py-2 text-[var(--btn-text)] hover:text-[var(--text-soft)] disabled:cursor-not-allowed {{ isLoading ? 'opacity-50' : '' }}"
               :disabled="isLoading"
               @click="handleCancel"
             >
@@ -154,7 +179,7 @@ const formattedDate = computed(() => (props.date ? formatDate(props.date) : ''))
             <button
               v-if="props.delete"
               type="button"
-              class="px-4 py-2 rounded-md bg-[var(--btn-bg)] text-[var(--btn-text)] hover:text-[var(--btn-delete-hover-bg)] {{ isLoading ? 'opacity-50 cursor-not-allowed' : '' }}"
+              class="cursor-pointer rounded-md bg-[var(--btn-bg)] px-4 py-2 text-[var(--btn-text)] hover:text-[var(--btn-delete-hover-bg)] disabled:cursor-not-allowed {{ isLoading ? 'opacity-50' : '' }}"
               :disabled="isLoading"
               @click="handleDelete"
             >
@@ -163,7 +188,7 @@ const formattedDate = computed(() => (props.date ? formatDate(props.date) : ''))
           </div>
           <button
             type="submit"
-            class="px-4 py-2 rounded-md bg-[var(--btn-bg)] text-[var(--btn-text)] hover:text-[var(--btn-save-hover-text)] {{ isLoading ? 'opacity-50 cursor-not-allowed' : '' }}"
+            class="cursor-pointer rounded-md bg-[var(--btn-bg)] px-4 py-2 text-[var(--btn-text)] hover:text-[var(--btn-save-hover-text)] disabled:cursor-not-allowed {{ isLoading ? 'opacity-50' : '' }}"
             :disabled="isLoading"
           >
             {{ $t(submitBtnName) }}

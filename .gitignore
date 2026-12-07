@@ -20,3 +20,8 @@ start.cmd
 start.ps1
 .gitignore
 tmp
+
+/3002/
+/3001/
+/3000/
+/0000/

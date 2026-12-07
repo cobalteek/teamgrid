@@ -2,14 +2,6 @@
 import type { Organization } from '~~/types/organization'
 import { useOrganizationStore } from '../stores/organization'
 
-const emit = defineEmits<{
-  (e: 'addOrganization'): void
-}>()
-
-function addOrganization() {
-  emit('addOrganization')
-}
-
 const organization = ref<Organization>({
   id: 1,
   name: '',
@@ -72,24 +64,5 @@ watch(organization.value, async () => {
         </option>
       </select>
     </div>
-    <button
-      type="button"
-      class="group flex h-[3.25rem] w-[3.25rem] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-main)] bg-[var(--btn-bg)] text-[var(--text-soft)] transition hover:border-[var(--text-blue)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-blue)] active:scale-[0.98]"
-      :aria-label="$t('ui.organization.add')"
-      :title="$t('ui.organization.add')"
-      @click="addOrganization"
-    >
-      <svg
-        class="h-5 w-5 transition-transform group-hover:rotate-90"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </button>
   </div>
 </template>

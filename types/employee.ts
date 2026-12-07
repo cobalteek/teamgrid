@@ -20,6 +20,7 @@ export type Employee = {
   sortOrder: number
   salaryType: SalaryType | 'none' | null
   salaryAmount: number | null
+  unpaidBreakMinutes: number | null
 }
 
 export type CreateEmployee = {
@@ -31,4 +32,5 @@ export type CreateEmployee = {
   organizationId: number
   salaryType?: SalaryFormType | null
   salaryAmount?: number | string | null
+  unpaidBreakMinutes?: number | string | null
 }

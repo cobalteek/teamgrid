@@ -43,7 +43,7 @@ async function onLogin() {
   try {
     await auth.login(form.value)
     await initApp.init()
-    await navigateTo('/dashboard')
+    await navigateTo('/my-schedule')
   } catch (e: unknown) {
     isSubmitting.value = false
     const error = e as { statusCode?: number; status?: number; response?: { status?: number } }

@@ -4,6 +4,7 @@ export type User = {
   name: string
   gender: string
   emailVerifiedAt: string | null
+  isDeveloperAdmin?: boolean
   organizationId: number[]
 }
 
@@ -13,6 +14,7 @@ export type UserWithRole = {
   name: string
   gender: string
   emailVerifiedAt: string | null
+  isDeveloperAdmin?: boolean
   organizationId: number
   role: {
     id: number

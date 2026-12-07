@@ -60,7 +60,7 @@ function weekNumber(week: Array<MobileScheduleGridDay | null>) {
 function totalMinutesForDay(dayKey: string) {
   return shiftsForDay(dayKey).reduce((total, shift) => {
     if (shift.allDay || shift.startTime === null || shift.endTime === null) return total
-    return total + Math.max(0, shift.endTime - shift.startTime)
+    return total + Math.max(0, shift.endTime - shift.startTime - (shift.unpaidBreakMinutes ?? 0))
   }, 0)
 }
 

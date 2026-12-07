@@ -5,10 +5,12 @@ import type { Position } from '~~/types/position'
 import type { SalaryFormType } from '~~/types/salary'
 import { isValidPosition } from '~~/shared/utils/validation'
 import { normalizeSalaryAmount } from '~~/types/salary'
+import { hoursToUnpaidBreakMinutes, unpaidBreakMinutesToHours } from '~~/shared/utils/unpaidBreak'
 
-type PositionFormModel = Omit<Position, 'salaryType' | 'salaryAmount'> & {
+type PositionFormModel = Omit<Position, 'salaryType' | 'salaryAmount' | 'unpaidBreakMinutes'> & {
   salaryType: SalaryFormType
   salaryAmount: number | string | null
+  unpaidBreakHours: number | string | null
 }
 
 const props = defineProps<{
@@ -28,6 +30,7 @@ function createEmptyPosition(): PositionFormModel {
     color: '',
     salaryType: 'none',
     salaryAmount: '',
+    unpaidBreakHours: '',
   }
 }
 
@@ -67,10 +70,12 @@ function getPositionPayload(): Position {
       ? null
       : position.value.salaryType
 
+  const { unpaidBreakHours, ...positionData } = position.value
   return {
-    ...position.value,
+    ...positionData,
     salaryType,
     salaryAmount: salaryType ? normalizeSalaryAmount(position.value.salaryAmount) : null,
+    unpaidBreakMinutes: hoursToUnpaidBreakMinutes(unpaidBreakHours),
   }
 }
 
@@ -143,6 +148,7 @@ watch(
           organization: { ..._position.organization },
           salaryType: _position.salaryType ?? 'none',
           salaryAmount: _position.salaryAmount ?? '',
+          unpaidBreakHours: unpaidBreakMinutesToHours(_position.unpaidBreakMinutes),
         }
       }
     }
@@ -164,6 +170,14 @@ watch(
           type: 'number',
           placeholder: 'salary.amount',
           disabled: position.salaryType === 'none',
+        },
+        {
+          key: 'unpaidBreakHours',
+          type: 'number',
+          placeholder: 'schedule.unpaidBreakHours',
+          min: 0,
+          max: 24,
+          step: 0.25,
         },
       ]"
       :selects="[

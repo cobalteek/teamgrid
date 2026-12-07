@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useEmployeeStore } from '../stores/employee'
 import { useOrganizationStore } from '~/stores/organization'
+import { usePositionStore } from '~/stores/position'
 import type { CreateEmployee } from '~~/types/employee'
 import type { SalaryFormType } from '~~/types/salary'
 import { normalizeSalaryAmount } from '~~/types/salary'
 import { isValidEmail, isValidName, isValidPosition } from '~~/shared/utils/validation'
 import { useErrorModal } from '#imports'
+import { hoursToUnpaidBreakMinutes } from '~~/shared/utils/unpaidBreak'
 
 type EmployeeFormModel = Omit<CreateEmployee, 'salaryType' | 'salaryAmount'> & {
   salaryType: SalaryFormType
   salaryAmount: number | string | null
+  unpaidBreakHours: number | string | null
 }
 
 const props = defineProps<{
@@ -23,6 +26,7 @@ const emit = defineEmits<{
 
 const employeeStore = useEmployeeStore()
 const organizationStore = useOrganizationStore()
+const positionStore = usePositionStore()
 const useInit = useInitializeApp()
 const isSubmitting = ref(false)
 
@@ -35,6 +39,7 @@ const employee = ref<EmployeeFormModel>({
   organizationId: 0,
   salaryType: 'inherit',
   salaryAmount: '',
+  unpaidBreakHours: '',
 })
 
 function resetEmployee() {
@@ -54,16 +59,19 @@ function resetEmployee() {
     organizationId: orgId,
     salaryType: 'inherit',
     salaryAmount: '',
+    unpaidBreakHours: '',
   }
 }
 
 function getEmployeePayload(): CreateEmployee {
   const salaryType = employee.value.salaryType === 'inherit' ? null : employee.value.salaryType
 
+  const { unpaidBreakHours, ...employeeData } = employee.value
   return {
-    ...employee.value,
+    ...employeeData,
     salaryType,
     salaryAmount: salaryType ? normalizeSalaryAmount(employee.value.salaryAmount) : null,
+    unpaidBreakMinutes: hoursToUnpaidBreakMinutes(unpaidBreakHours),
   }
 }
 
@@ -167,13 +175,31 @@ watch(
         { key: 'name', type: 'text', placeholder: 'placeholder.firstName', required: true },
         { key: 'surname', type: 'text', placeholder: 'placeholder.lastName' },
         { key: 'middlename', type: 'text', placeholder: 'placeholder.middleName' },
-        { key: 'position', type: 'text', placeholder: 'placeholder.position' },
+        {
+          key: 'position',
+          type: 'combobox',
+          placeholder: 'placeholder.position',
+          allowCustomValue: true,
+          options: positionStore.positions.map((position) => ({
+            value: position.name,
+            label: position.name,
+            description: position.fullName,
+          })),
+        },
         { key: 'email', type: 'email', placeholder: 'placeholder.email', required: true },
         {
           key: 'salaryAmount',
           type: 'number',
           placeholder: 'salary.amount',
           disabled: employee.salaryType === 'inherit' || employee.salaryType === 'none',
+        },
+        {
+          key: 'unpaidBreakHours',
+          type: 'number',
+          placeholder: 'schedule.unpaidBreakHours',
+          min: 0,
+          max: 24,
+          step: 0.25,
         },
       ]"
       :selects="[

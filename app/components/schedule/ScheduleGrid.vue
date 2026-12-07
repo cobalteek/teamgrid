@@ -23,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'add-shift', payload: { dateStr: string; employeeId: string }): void
   (event: 'delete-shift', shift: ShiftWithRelations): void
+  (event: 'edit-shift', shift: ShiftWithRelations): void
   (event: 'reorder-employees', payload: ReorderEmployeesPayload): void
 }>()
 
@@ -318,6 +319,7 @@ onUnmounted(cancelPointerDrag)
                   :shift="shift"
                   :is-on-vacation="isShiftOnVacation(shift)"
                   @delete="$emit('delete-shift', $event)"
+                  @edit="$emit('edit-shift', $event)"
                 />
               </div>
               <span v-else class="block px-1 py-2 text-center text-xs text-[var(--text-muted)]/40"

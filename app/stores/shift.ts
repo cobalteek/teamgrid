@@ -191,6 +191,30 @@ export const useShiftStore = defineStore('shift', () => {
     }
   }
 
+  async function updateShift(shiftId: string, shiftData: Omit<CreateShift, 'id'>) {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      const updatedShift = await requestFetch<ShiftWithRelations>(`/api/shift/${shiftId}`, {
+        credentials: 'include',
+        method: 'PATCH',
+        query: { organizationId: organizationStore.currentOrganizationId },
+        body: shiftData,
+      })
+
+      const index = shifts.value.findIndex((shift) => shift.id === shiftId)
+      if (index !== -1) shifts.value[index] = updatedShift
+
+      return updatedShift
+    } catch (e: unknown) {
+      error.value = getErrorMessage(e)
+      throw e
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   async function deleteShift(shiftId: string) {
     isLoading.value = true
     error.value = null
@@ -254,6 +278,7 @@ export const useShiftStore = defineStore('shift', () => {
     getShiftById,
     createShift,
     createManyShifts,
+    updateShift,
     deleteShift,
     deleteManyShifts,
   }

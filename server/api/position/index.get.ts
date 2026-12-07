@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
     fullName: true,
     salaryType: true,
     salaryAmount: true,
+    unpaidBreakMinutes: true,
   }
 
   try {
@@ -54,6 +55,7 @@ export default defineEventHandler(async (event) => {
         fullName: position.fullName,
         salaryType: position.salaryType,
         salaryAmount: position.salaryAmount,
+        unpaidBreakMinutes: position.unpaidBreakMinutes,
       }
     }
 
@@ -78,6 +80,7 @@ export default defineEventHandler(async (event) => {
       organizationId: organizationId,
       salaryType: position.salaryType,
       salaryAmount: position.salaryAmount,
+      unpaidBreakMinutes: position.unpaidBreakMinutes,
     }))
   } catch (error) {
     console.log(error)

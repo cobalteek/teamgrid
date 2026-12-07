@@ -4,6 +4,7 @@ import { isValidEmail, isValidName } from '~~/shared/utils/validation'
 import { EMPLOYEE_COLORS, POSITION_COLORS } from '~~/shared/utils/defaultColors'
 import { requireOrganizationRole } from '~~/server/utils/member'
 import { parseSalaryConfig } from '~~/server/utils/salary'
+import { isUnpaidBreakValueProvided, parseUnpaidBreakMinutes } from '~~/shared/utils/unpaidBreak'
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireUser(event)
@@ -25,6 +26,10 @@ export default defineEventHandler(async (event) => {
     const middlename = typeof body?.middlename === 'string' ? body.middlename.trim() : ''
     const position = typeof body?.position === 'string' ? body.position.trim() : ''
     const salary = parseSalaryConfig(body, t('error.salary.invalid'), { preserveNone: true })
+    const unpaidBreakMinutes = parseUnpaidBreakMinutes(body?.unpaidBreakMinutes)
+    if (isUnpaidBreakValueProvided(body?.unpaidBreakMinutes) && unpaidBreakMinutes === null) {
+      throw createError({ statusCode: 400, statusMessage: t('error.shift.invalidUnpaidBreak') })
+    }
 
     if (!name || !email) {
       throw createError({
@@ -168,6 +173,7 @@ export default defineEventHandler(async (event) => {
         color: colorEmployee,
         sortOrder: (lastEmployee?.sortOrder ?? -1) + 1,
         ...salary,
+        unpaidBreakMinutes,
       },
     })
 

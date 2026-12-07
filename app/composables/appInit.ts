@@ -22,12 +22,14 @@ export function useInitializeApp() {
     const userSettings = await userSettingsStore.getSettings()
     await setLocale(userSettings.locale)
     await organizationStore.getOrganizations()
-    await Promise.all([
-      shiftStore.getShifts(),
-      employeeStore.getEmployees(),
-      positionStore.getPositions(),
-      userStore.getOrganizationUsers(),
-    ])
+    if (organizationStore.currentOrganizationId) {
+      await Promise.all([
+        shiftStore.getShifts(),
+        employeeStore.getEmployees(),
+        positionStore.getPositions(),
+        userStore.getOrganizationUsers(),
+      ])
+    }
   }
   return {
     init,

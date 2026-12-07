@@ -52,7 +52,13 @@ export function useScheduleData({
     if (shift.allDay || shift.startTime === null || shift.endTime === null) return 0
 
     const duration = shift.endTime - shift.startTime
-    return duration > 0 ? duration / 60 : 0
+    const unpaidBreakMinutes =
+      shift.unpaidBreakMinutes ??
+      shift.employee?.unpaidBreakMinutes ??
+      shift.position?.unpaidBreakMinutes ??
+      0
+
+    return duration > 0 ? Math.max(0, duration - unpaidBreakMinutes) / 60 : 0
   }
 
   const positionOptions = computed(() =>

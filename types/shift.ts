@@ -4,8 +4,8 @@ import type { Position } from './position'
 export type Shift = {
   id: string
   date: Date
-  employeeId: string
-  positionId: number
+  employeeId: string | null
+  positionId: number | null
   organization: {
     id: number
     name: string
@@ -13,6 +13,7 @@ export type Shift = {
   allDay: boolean
   startTime: number | null
   endTime: number | null
+  unpaidBreakMinutes: number | null
 }
 
 export type ShiftWithRelations = Shift & {
@@ -28,6 +29,7 @@ export type CreateShift = {
   allDay: boolean
   startTime?: number
   endTime?: number
+  unpaidBreakMinutes?: number | null
 }
 
 export type DeleteShiftFilters = {

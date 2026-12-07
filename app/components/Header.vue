@@ -10,14 +10,9 @@ const organizationStore = useOrganizationStore()
 const { locale, setLocale } = useI18n()
 const { activeBranch } = useAppConfig()
 
-const isOpenOrganizationModal = ref(false)
 const isEditOrganizationModalOpen = ref(false)
 const isMobileMenuOpen = ref(false)
 const canEditOrganization = ref(false)
-
-const openModal = () => {
-  isOpenOrganizationModal.value = true
-}
 
 async function logout() {
   await auth.logout()
@@ -25,7 +20,7 @@ async function logout() {
 }
 async function goDashboard() {
   isMobileMenuOpen.value = false
-  await navigateTo('/dashboard')
+  await navigateTo(organizationStore.currentOrganizationId ? '/dashboard' : '/my-schedule')
 }
 
 function openEditOrganizationModal() {
@@ -35,15 +30,19 @@ function openEditOrganizationModal() {
 
 const isDashboard = computed(() => route.name === 'dashboard')
 const isSchedule = computed(() => route.name === 'schedule')
+const isCalendar = computed(() => route.name === 'calendar')
 const isBonus = computed(() => route.name === 'bonus')
+const isMySchedule = computed(() => route.name === 'my-schedule')
+const isGroups = computed(() => route.name === 'groups' || route.name === 'groups-id')
+const isDeveloper = computed(() => user.value?.isDeveloperAdmin === true)
 const showOrganizationSwitcher = computed(
-  () => isDashboard.value || isSchedule.value || isBonus.value,
+  () => isDashboard.value || isSchedule.value || isCalendar.value || isBonus.value,
 )
 
 function updateOrganizationAccess() {
   canEditOrganization.value = Boolean(
     user.value &&
-    (isDashboard.value || isBonus.value) &&
+    (isDashboard.value || isCalendar.value || isBonus.value) &&
     organizationStore.currentOrganizationId &&
     organizationStore.isManager,
   )
@@ -78,7 +77,7 @@ watch(
         v-if="user && showOrganizationSwitcher"
         class="order-3 w-full min-w-0 md:order-none md:w-auto"
       >
-        <OrganizationSwitcher @add-organization="openModal" />
+        <OrganizationSwitcher />
       </div>
     </ClientOnly>
     <nav class="ml-auto hidden min-w-0 items-center gap-2 sm:flex sm:gap-3">
@@ -141,6 +140,91 @@ watch(
           <span class="sr-only">{{ $t('ui.bonus') }}</span>
         </NuxtLink>
         <NuxtLink
+          v-if="organizationStore.currentOrganizationId"
+          to="/calendar"
+          class="group hidden h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl border border-transparent transition hover:border-[var(--border-main)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] md:flex"
+          :class="
+            isCalendar
+              ? 'border-[var(--border-main)] bg-[var(--bg-hover-context)] text-[var(--text-blue)]'
+              : ''
+          "
+          :title="$t('ui.organizationCalendar')"
+          :aria-label="$t('ui.organizationCalendar')"
+          :aria-current="isCalendar ? 'page' : undefined"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="4.5" width="18" height="16" rx="2" />
+            <path
+              d="M16 2.5v4M8 2.5v4M3 9.5h18M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01"
+            />
+          </svg>
+          <span class="sr-only">{{ $t('ui.organizationCalendar') }}</span>
+        </NuxtLink>
+        <NuxtLink
+          to="/groups"
+          class="group hidden h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl border border-transparent transition hover:border-[var(--border-main)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] md:flex"
+          :class="
+            isGroups
+              ? 'border-[var(--border-main)] bg-[var(--bg-hover-context)] text-[var(--text-blue)]'
+              : ''
+          "
+          :title="$t('ui.groups')"
+          :aria-label="$t('ui.groups')"
+          :aria-current="isGroups ? 'page' : undefined"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span class="sr-only">{{ $t('ui.groups') }}</span>
+        </NuxtLink>
+        <NuxtLink
+          to="/my-schedule"
+          class="group hidden h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl border border-transparent transition hover:border-[var(--border-main)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] md:flex"
+          :class="
+            isMySchedule
+              ? 'border-[var(--border-main)] bg-[var(--bg-hover-context)] text-[var(--text-blue)]'
+              : ''
+          "
+          :title="$t('ui.mySchedule')"
+          :aria-label="$t('ui.mySchedule')"
+          :aria-current="isMySchedule ? 'page' : undefined"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3" y="4.5" width="18" height="16" rx="2" />
+            <path d="M16 2.5v4M8 2.5v4M3 9.5h18M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01" />
+          </svg>
+          <span class="sr-only">{{ $t('ui.mySchedule') }}</span>
+        </NuxtLink>
+        <NuxtLink
           to="/settings"
           class="group hidden h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl border border-transparent transition hover:border-[var(--border-main)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] md:flex"
           :class="
@@ -168,6 +252,21 @@ watch(
             />
           </svg>
           <span class="sr-only">{{ $t('ui.settings') }}</span>
+        </NuxtLink>
+        <NuxtLink
+          v-if="isDeveloper"
+          to="/developer/organizations"
+          class="group hidden h-[3.25rem] w-[3.25rem] items-center justify-center rounded-xl border border-transparent transition hover:border-[var(--border-main)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] md:flex"
+          :class="
+            route.name === 'developer-organizations'
+              ? 'border-[var(--border-main)] bg-[var(--bg-hover-context)] text-[var(--text-blue)]'
+              : ''
+          "
+          :title="$t('developer.title')"
+          :aria-label="$t('developer.title')"
+        >
+          <span class="text-lg font-bold" aria-hidden="true">D</span>
+          <span class="sr-only">{{ $t('developer.title') }}</span>
         </NuxtLink>
         <button
           type="button"
@@ -267,6 +366,7 @@ watch(
       <MobileMenu
         v-if="isMobileMenuOpen"
         :can-edit-organization="canEditOrganization"
+        :is-developer="isDeveloper"
         @open-edit-organization-modal="openEditOrganizationModal"
         @go-dashboard="goDashboard"
         @logout="logout"
@@ -274,10 +374,6 @@ watch(
       />
     </div>
   </header>
-  <AddOrganizationModalContent
-    :model-value="isOpenOrganizationModal"
-    @close="isOpenOrganizationModal = false"
-  />
   <EditOrganizationModalContent
     :model-value="isEditOrganizationModalOpen"
     @close="isEditOrganizationModalOpen = false"
