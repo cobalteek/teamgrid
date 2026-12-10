@@ -3,6 +3,11 @@ import { storeToRefs } from 'pinia'
 import OrganizationDashboardSummary from '~/components/OrganizationDashboardSummary.vue'
 import { usePersonalShiftStore } from '~/stores/personalShift'
 import { useUserSettingsStore } from '~/stores/userSettings'
+import {
+  defaultPersonalBonusFormula,
+  readPersonalBonus,
+  type SavedPersonalBonus,
+} from '~/utils/personalBonus'
 import type { PersonalSalaryType } from '~~/types/user-settings'
 
 definePageMeta({
@@ -11,6 +16,7 @@ definePageMeta({
 })
 
 const { locale, t } = useI18n()
+const auth = useAuthStore()
 const personalShiftStore = usePersonalShiftStore()
 const organizationStore = useOrganizationStore()
 const userSettingsStore = useUserSettingsStore()
@@ -22,25 +28,25 @@ await Promise.all([
   organizationStore.initialize(),
 ])
 
-const currentMonthKey = new Date().toISOString().slice(0, 7)
-const monthShifts = computed(() =>
-  personalShiftStore.shifts.filter((shift) => shift.date.slice(0, 7) === currentMonthKey),
+const currentMonthKey = ref(new Date().toISOString().slice(0, 7))
+const isBonusCalculatorOpen = ref(false)
+const savedBonus = shallowRef<SavedPersonalBonus>({
+  formula: defaultPersonalBonusFormula,
+  months: {},
+})
+const pay = usePersonalPay(currentMonthKey, () => personalShiftStore.shifts, userSettings)
+const { monthShifts, monthHours, monthDays, salary } = pay
+const { calculation, total } = usePersonalBonus(
+  currentMonthKey,
+  () => savedBonus.value.formula,
+  () => savedBonus.value.months[currentMonthKey.value],
+  pay,
 )
-const monthHours = computed(() =>
-  monthShifts.value.reduce((total, shift) => {
-    if (shift.allDay || shift.startTime === null || shift.endTime === null) return total
-    return total + Math.max(0, shift.endTime - shift.startTime - (shift.unpaidBreakMinutes ?? 0)) / 60
-  }, 0),
-)
-const monthDays = computed(
-  () => new Set(monthShifts.value.map((shift) => shift.date.slice(0, 10))).size,
-)
-const salary = computed(() => {
-  const amount = userSettings.value.salaryAmount
-  if (userSettings.value.salaryType === 'none' || amount === null) return null
-  if (userSettings.value.salaryType === 'monthly') return monthShifts.value.length ? amount : 0
-  if (userSettings.value.salaryType === 'hourly') return monthHours.value * amount
-  return monthShifts.value.length * amount
+
+onMounted(() => {
+  const now = new Date()
+  currentMonthKey.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  if (auth.user) savedBonus.value = readPersonalBonus(auth.user.id)
 })
 
 const draftSalaryType = ref<PersonalSalaryType>(userSettings.value.salaryType)
@@ -50,7 +56,11 @@ const salarySaved = ref(false)
 const salaryError = ref('')
 
 const monthLabel = computed(() =>
-  new Intl.DateTimeFormat(locale.value, { month: 'long', year: 'numeric' }).format(new Date()),
+  new Intl.DateTimeFormat(locale.value, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${currentMonthKey.value}-01T00:00:00Z`)),
 )
 
 function formatMoney(value: number | null) {
@@ -136,10 +146,31 @@ useHead({ title: computed(() => `${t('dashboard.title')} — TeamGrid`) })
               {{ $t('dashboard.salaryDescription') }}
             </p>
           </div>
-          <p class="text-right text-2xl font-bold text-[var(--text-main)]">
-            {{ formatMoney(salary) }}
-          </p>
+          <p class="text-sm text-[var(--text-muted)]">{{ monthLabel }}</p>
         </div>
+
+        <dl
+          class="mt-4 grid gap-3 rounded-xl border border-[var(--border-main)] p-3 min-[420px]:grid-cols-3"
+        >
+          <div>
+            <dt class="text-sm text-[var(--text-muted)]">{{ $t('personalBonus.basePay') }}</dt>
+            <dd class="font-semibold text-[var(--text-main)]">{{ formatMoney(salary) }}</dd>
+          </div>
+          <div>
+            <dt class="text-sm text-[var(--text-muted)]">{{ $t('bonus.bonus') }}</dt>
+            <dd class="font-semibold text-[var(--text-main)]">
+              {{ calculation.bonus === null ? '—' : formatMoney(calculation.bonus) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm text-[var(--text-muted)]">
+              {{ $t('personalBonus.totalWithBonus') }}
+            </dt>
+            <dd class="font-bold text-[var(--text-main)]">
+              {{ total === null ? '—' : formatMoney(total) }}
+            </dd>
+          </div>
+        </dl>
 
         <form class="mt-5 grid gap-4 sm:grid-cols-2" @submit.prevent="saveSalary">
           <label class="flex flex-col gap-2 text-sm font-medium text-[var(--text-soft)]">
@@ -181,6 +212,14 @@ useHead({ title: computed(() => `${t('dashboard.title')} — TeamGrid`) })
             }}</span>
           </div>
         </form>
+
+        <button
+          type="button"
+          class="mt-4 min-h-11 cursor-pointer rounded-lg border border-[var(--border-main)] px-4 font-semibold text-[var(--text-soft)] transition hover:bg-[var(--bg-hover-context)]"
+          @click="isBonusCalculatorOpen = true"
+        >
+          {{ $t('bonus.title') }}
+        </button>
       </div>
 
       <div
@@ -210,5 +249,13 @@ useHead({ title: computed(() => `${t('dashboard.title')} — TeamGrid`) })
     >
       {{ $t('dashboard.noOrganizations') }}
     </div>
+
+    <PersonalBonusCalculator
+      v-if="isBonusCalculatorOpen"
+      v-model="isBonusCalculatorOpen"
+      :initial-month="currentMonthKey"
+      :saved="savedBonus"
+      @saved="savedBonus = $event"
+    />
   </section>
 </template>

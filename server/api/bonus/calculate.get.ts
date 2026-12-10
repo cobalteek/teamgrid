@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, getQuery } from 'h3'
 import { isMonthKey } from '~~/types/bonus'
-import { evaluateFormula, getFormulaVariables } from '~~/server/utils/bonus'
+import { evaluateFormula, getFormulaVariables } from '~~/shared/utils/bonusFormula'
 import { requireUser } from '~~/server/utils/auth'
 import { requireOrganizationRole } from '~~/server/utils/member'
 import { prisma } from '~~/server/utils/prisma'

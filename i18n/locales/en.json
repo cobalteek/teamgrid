@@ -261,6 +261,14 @@
     "deleteConfirm": "Delete this bonus formula?",
     "saveError": "Could not save changes"
   },
+  "personalBonus": {
+    "formulaHelp": "salary is base pay from your personal schedule, hours are paid hours after breaks, shifts are shift count, and days are days with shifts. Enter other values for the selected month.",
+    "basePay": "Base pay",
+    "totalWithBonus": "Total with bonus",
+    "invalidResult": "Check the variable values and arithmetic in the formula.",
+    "configurePay": "Set your pay rate in the My salary section.",
+    "savedInBrowser": "The formula and values for the selected month are saved in this browser."
+  },
   "btn": {
     "addEmployee": "Add Employee",
     "allProjects": "All projects",
