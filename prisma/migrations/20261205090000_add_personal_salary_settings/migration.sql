@@ -1,0 +1,3 @@
+ALTER TABLE "User"
+ADD COLUMN "salaryType" TEXT NOT NULL DEFAULT 'none',
+ADD COLUMN "salaryAmount" DOUBLE PRECISION;

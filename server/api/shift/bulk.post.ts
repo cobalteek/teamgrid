@@ -1,6 +1,7 @@
 import { prisma } from '~~/server/utils/prisma'
 import { defineEventHandler, createError, readBody } from 'h3'
 import { requireOrganizationRole } from '~~/server/utils/member'
+import { isUnpaidBreakValueProvided, parseUnpaidBreakMinutes } from '~~/shared/utils/unpaidBreak'
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireUser(event)
@@ -39,6 +40,10 @@ export default defineEventHandler(async (event) => {
     }
 
     const allDay = shift.allDay !== false
+    const unpaidBreakMinutes = parseUnpaidBreakMinutes(shift.unpaidBreakMinutes)
+    if (isUnpaidBreakValueProvided(shift.unpaidBreakMinutes) && unpaidBreakMinutes === null) {
+      throw createError({ statusCode: 400, statusMessage: t('error.shift.invalidUnpaidBreak') })
+    }
     if (
       !allDay &&
       (!Number.isInteger(shift.startTime) ||
@@ -109,6 +114,7 @@ export default defineEventHandler(async (event) => {
             allDay,
             startTime: allDay ? null : shift.startTime,
             endTime: allDay ? null : shift.endTime,
+            unpaidBreakMinutes: parseUnpaidBreakMinutes(shift.unpaidBreakMinutes),
           },
           include: { employee: true, position: true, organization: true },
         })

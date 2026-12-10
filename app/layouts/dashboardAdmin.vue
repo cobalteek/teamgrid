@@ -10,7 +10,9 @@ onMounted(() => {
 await useInit.init()
 
 const route = useRoute()
-const isFullWidthPage = computed(() => route.name === 'schedule' || route.name === 'bonus')
+const isFullWidthPage = computed(
+  () => route.name === 'schedule' || route.name === 'bonus' || route.name === 'calendar',
+)
 </script>
 
 <template>

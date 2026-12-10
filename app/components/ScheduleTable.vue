@@ -26,6 +26,7 @@ const { formatDate } = useUserDisplayPreferences()
 
 const emit = defineEmits<{
   (event: 'add-shift', payload: { dateStr: string; employeeId: string }): void
+  (event: 'edit-shift', shift: ShiftWithRelations): void
 }>()
 
 const localeCode = computed(() => (locale.value === 'ru' ? 'ru-RU' : 'en-US'))
@@ -182,6 +183,7 @@ function forwardAddShift(payload: { dateStr: string; employeeId: string }) {
       :format-money="formatMoney"
       @add-shift="forwardAddShift"
       @delete-shift="openDeleteShiftConfirm"
+      @edit-shift="emit('edit-shift', $event)"
       @reorder-employees="reorderEmployees"
     />
 

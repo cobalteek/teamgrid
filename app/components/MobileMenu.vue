@@ -1,10 +1,12 @@
 <script setup lang="ts">
 defineProps<{
   canEditOrganization: boolean
+  isDeveloper: boolean
 }>()
 
 const auth = useAuthStore()
 const { user } = storeToRefs(auth)
+const organizationStore = useOrganizationStore()
 
 const emit = defineEmits<{
   (e: 'goDashboard' | 'logout' | 'openEditOrganizationModal'): void
@@ -25,6 +27,44 @@ const emit = defineEmits<{
         {{ $t('ui.dashboard') }}
       </NuxtLink>
       <NuxtLink
+        v-if="organizationStore.isManager"
+        to="/schedule"
+        class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
+        @click="emit('isOpen', false)"
+      >
+        {{ $t('ui.managerSchedule') }}
+      </NuxtLink>
+      <NuxtLink
+        v-if="organizationStore.isManager"
+        to="/bonus"
+        class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
+        @click="emit('isOpen', false)"
+      >
+        {{ $t('ui.bonus') }}
+      </NuxtLink>
+      <NuxtLink
+        v-if="organizationStore.currentOrganizationId"
+        to="/calendar"
+        class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
+        @click="emit('isOpen', false)"
+      >
+        {{ $t('ui.organizationCalendar') }}
+      </NuxtLink>
+      <NuxtLink
+        to="/groups"
+        class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
+        @click="emit('isOpen', false)"
+      >
+        {{ $t('ui.groups') }}
+      </NuxtLink>
+      <NuxtLink
+        to="/my-schedule"
+        class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
+        @click="emit('isOpen', false)"
+      >
+        {{ $t('ui.mySchedule') }}
+      </NuxtLink>
+      <NuxtLink
         to="/settings"
         class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
         @click="emit('isOpen', false)"
@@ -32,12 +72,12 @@ const emit = defineEmits<{
         {{ $t('ui.settings') }}
       </NuxtLink>
       <NuxtLink
-        v-if="canEditOrganization"
-        to="/bonus"
+        v-if="isDeveloper"
+        to="/developer/organizations"
         class="flex min-h-11 items-center rounded-lg px-3 font-medium transition hover:bg-[var(--bg-hover-context)]"
         @click="emit('isOpen', false)"
       >
-        {{ $t('ui.bonus') }}
+        {{ $t('developer.title') }}
       </NuxtLink>
       <button
         v-if="canEditOrganization"

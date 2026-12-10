@@ -10,6 +10,22 @@ function shiftHours(startTime: number | null, endTime: number | null, allDay: bo
   return (endTime - startTime) / 60
 }
 
+function paidShiftHours(
+  startTime: number | null,
+  endTime: number | null,
+  allDay: boolean,
+  unpaidBreakMinutes: number | null,
+  employeeUnpaidBreakMinutes: number | null,
+  positionUnpaidBreakMinutes: number | null,
+) {
+  const grossMinutes = shiftHours(startTime, endTime, allDay) * 60
+  if (grossMinutes <= 0) return 0
+
+  const unpaidMinutes =
+    unpaidBreakMinutes ?? employeeUnpaidBreakMinutes ?? positionUnpaidBreakMinutes ?? 0
+  return Math.max(0, grossMinutes - unpaidMinutes) / 60
+}
+
 export default defineEventHandler(async (event) => {
   const { userId } = await requireUser(event)
   const t = await useTranslation(event)
@@ -32,7 +48,14 @@ export default defineEventHandler(async (event) => {
       orderBy: [{ sortOrder: 'asc' }, { surname: 'asc' }, { name: 'asc' }],
       include: {
         position: {
-          select: { id: true, name: true, fullName: true, salaryType: true, salaryAmount: true },
+          select: {
+            id: true,
+            name: true,
+            fullName: true,
+            salaryType: true,
+            salaryAmount: true,
+            unpaidBreakMinutes: true,
+          },
         },
       },
     }),
@@ -44,7 +67,8 @@ export default defineEventHandler(async (event) => {
         allDay: true,
         startTime: true,
         endTime: true,
-        position: { select: { salaryType: true, salaryAmount: true } },
+        unpaidBreakMinutes: true,
+        position: { select: { salaryType: true, salaryAmount: true, unpaidBreakMinutes: true } },
       },
     }),
     prisma.bonusRule.findMany({
@@ -57,7 +81,16 @@ export default defineEventHandler(async (event) => {
   const rows = employees.map((employee) => {
     const employeeShifts = shifts.filter((shift) => shift.employeeId === employee.id)
     const hours = employeeShifts.reduce(
-      (total, shift) => total + shiftHours(shift.startTime, shift.endTime, shift.allDay),
+      (total, shift) =>
+        total +
+        paidShiftHours(
+          shift.startTime,
+          shift.endTime,
+          shift.allDay,
+          shift.unpaidBreakMinutes,
+          employee.unpaidBreakMinutes,
+          shift.position?.unpaidBreakMinutes ?? null,
+        ),
       0,
     )
     const days = new Set(employeeShifts.map((shift) => shift.date.toISOString().slice(0, 10))).size
@@ -79,7 +112,14 @@ export default defineEventHandler(async (event) => {
         continue
       baseSalary +=
         config.type === 'hourly'
-          ? shiftHours(shift.startTime, shift.endTime, shift.allDay) * config.amount
+          ? paidShiftHours(
+              shift.startTime,
+              shift.endTime,
+              shift.allDay,
+              shift.unpaidBreakMinutes,
+              employee.unpaidBreakMinutes,
+              shift.position?.unpaidBreakMinutes ?? null,
+            ) * config.amount
           : config.amount
     }
 

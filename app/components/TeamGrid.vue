@@ -194,7 +194,7 @@ const calendarOptions = computed(() => ({
   aspectRatio: 1.05,
   locale: locale.value === 'ru' ? ruBetterLocale : enBetterLocale,
   dayHeaders: false,
-  dayMaxEvents: 3,
+  dayMaxEvents: 6,
   displayEventTime: false,
   eventOrder: 'title,start,id',
   eventOrderStrict: true,

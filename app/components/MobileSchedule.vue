@@ -43,6 +43,8 @@ const todayKey = toDateKey(startOfToday())
 const selectedMonth = ref(toMonthKey(startOfToday()))
 const loadedStart = ref(startOfToday())
 const loadedEnd = ref(addMonths(loadedStart.value, 1))
+const loadedDayKeys = reactive(new Set<string>())
+const feed = ref<InstanceType<typeof MobileScheduleFeed> | null>(null)
 const viewMode = ref<MobileScheduleViewMode>('feed')
 const isLoadingPrevious = ref(false)
 const isLoadingNext = ref(false)
@@ -139,14 +141,17 @@ function maxDate(...dates: Date[]) {
   return new Date(Math.max(...dates.map((date) => date.getTime())))
 }
 
-async function fetchMonth(monthStart: Date) {
-  const monthEnd = addMonths(monthStart, 1)
-
+async function fetchRange(start: Date, end: Date) {
   await shiftStore.getShifts(undefined, {
-    startDate: toDateKey(monthStart),
-    endDate: toDateKey(monthEnd),
+    startDate: toDateKey(start),
+    endDate: toDateKey(end),
     merge: true,
   })
+  for (const { key } of daysBetween(start, end)) loadedDayKeys.add(key)
+}
+
+function fetchMonth(monthStart: Date) {
+  return fetchRange(monthStart, addMonths(monthStart, 1))
 }
 
 function isMonthLoaded(
@@ -235,11 +240,7 @@ async function loadPreviousMonth() {
   if (currentMonthStart < loadedStart.value) {
     isLoadingPrevious.value = true
     try {
-      await shiftStore.getShifts(undefined, {
-        startDate: toDateKey(currentMonthStart),
-        endDate: toDateKey(loadedStart.value),
-        merge: true,
-      })
+      await fetchRange(currentMonthStart, loadedStart.value)
       loadedStart.value = currentMonthStart
     } finally {
       isLoadingPrevious.value = false
@@ -331,11 +332,7 @@ async function endPull() {
 async function loadInitialMonth() {
   isLoadingNext.value = true
   try {
-    await shiftStore.getShifts(undefined, {
-      startDate: toDateKey(loadedStart.value),
-      endDate: toDateKey(loadedEnd.value),
-      merge: true,
-    })
+    await fetchRange(loadedStart.value, loadedEnd.value)
   } finally {
     isLoadingNext.value = false
   }
@@ -353,6 +350,8 @@ async function scrollToElement(elementId: string, behavior: ScrollBehavior = 'sm
 }
 
 async function scrollToDay(dayKey: string) {
+  await nextTick()
+  feed.value?.revealDay(dayKey)
   await scrollToElement(`mobile-day-${dayKey}`)
 }
 
@@ -390,6 +389,8 @@ function captureScheduleAnchor(): MobileScheduleAnchor | null {
 async function restoreScheduleAnchor(anchor: MobileScheduleAnchor | null) {
   if (!anchor) return
 
+  await nextTick()
+  feed.value?.revealDay(anchor.id.replace('mobile-day-', ''))
   await nextTick()
   const element = document.getElementById(anchor.id)
   if (!element) return
@@ -630,6 +631,8 @@ onBeforeUnmount(() => {
         />
 
         <MobileScheduleFeed
+          ref="feed"
+          :loaded-day-keys="loadedDayKeys"
           :days="days"
           :is-manager="props.isManager"
           :shifts-by-day="shiftsByDay"

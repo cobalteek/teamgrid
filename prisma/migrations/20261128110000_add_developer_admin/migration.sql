@@ -1,0 +1,2 @@
+ALTER TABLE "User"
+ADD COLUMN "isDeveloperAdmin" BOOLEAN NOT NULL DEFAULT false;

@@ -109,6 +109,17 @@ async function saveSettings() {
             </select>
           </label>
           <label class="flex flex-col gap-2 text-sm font-medium text-[var(--text-soft)]">
+            {{ $t('settings.currency') }}
+            <select
+              v-model="draft.currency"
+              class="min-h-11 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 text-[var(--input-text)]"
+            >
+              <option value="RUB">RUB</option>
+              <option value="USD">USD</option>
+              <option value="KZT">KZT</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-2 text-sm font-medium text-[var(--text-soft)]">
             {{ $t('settings.weekStartsOn') }}
             <select
               v-model="draft.weekStartsOn"

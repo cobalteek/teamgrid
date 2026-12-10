@@ -90,66 +90,6 @@ export default defineEventHandler(async (event) => {
       data: { emailVerifiedAt: now, emailVerificationDeadline: null },
     })
 
-    const employeeOrganizations = await tx.employee.findMany({
-      where: {
-        email: {
-          equals: record.user.email,
-          mode: 'insensitive',
-        },
-      },
-      select: { organizationId: true },
-    })
-
-    if (employeeOrganizations.length > 0) {
-      const userRole = await tx.role.findUnique({ where: { name: 'user' } })
-
-      if (!userRole) {
-        throw createError({
-          statusCode: 500,
-          statusMessage: t('error.auth.register'),
-        })
-      }
-
-      await tx.organizationMember.createMany({
-        data: employeeOrganizations.map(({ organizationId }) => ({
-          userId: record.userId,
-          organizationId,
-          roleId: userRole.id,
-        })),
-        skipDuplicates: true,
-      })
-    } else {
-      const existingMembership = await tx.organizationMember.findFirst({
-        where: { userId: record.userId },
-        select: { userId: true },
-      })
-
-      if (!existingMembership) {
-        const ownerRole = await tx.role.findUnique({ where: { name: 'owner' } })
-
-        if (!ownerRole) {
-          throw createError({
-            statusCode: 500,
-            statusMessage: t('error.auth.register'),
-          })
-        }
-
-        const organization = await tx.organization.create({
-          data: {
-            name: `${record.user.name}_organization`,
-            description: `Description of ${record.user.name}_organization`,
-          },
-        })
-
-        await tx.organizationMember.create({
-          data: {
-            userId: record.userId,
-            organizationId: organization.id,
-            roleId: ownerRole.id,
-          },
-        })
-      }
-    }
   })
 
   return { success: true }

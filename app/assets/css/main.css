@@ -156,6 +156,7 @@
 }
 
 .fc .fc-button {
+  cursor: pointer;
   min-height: 2.35rem;
   padding: 0.5rem 0.8rem;
   border-radius: 9px;

@@ -36,6 +36,7 @@ export default defineEventHandler(async (event) => {
       sortOrder: true,
       salaryType: true,
       salaryAmount: true,
+      unpaidBreakMinutes: true,
     }
 
     if (queryUserId) {
@@ -80,6 +81,7 @@ export default defineEventHandler(async (event) => {
         sortOrder: employee.sortOrder,
         salaryType: employee.salaryType,
         salaryAmount: employee.salaryAmount,
+        unpaidBreakMinutes: employee.unpaidBreakMinutes,
       }
     }
 
@@ -117,6 +119,7 @@ export default defineEventHandler(async (event) => {
       sortOrder: employee.sortOrder,
       salaryType: employee.salaryType,
       salaryAmount: employee.salaryAmount,
+      unpaidBreakMinutes: employee.unpaidBreakMinutes,
     }))
   } catch (error) {
     console.error(error)

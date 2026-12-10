@@ -1,11 +1,12 @@
 import { prisma } from '~~/server/utils/prisma'
 import { defineEventHandler, createError } from 'h3'
+import { requireDeveloperAdmin } from '~~/server/utils/developer'
 
 export default defineEventHandler(async (event) => {
   const t = await useTranslation(event)
-  const { userId } = await requireUser(event)
+  await requireDeveloperAdmin(event)
   const body = await readBody(event)
-  const { name, description } = body
+  const { name, description, userId: targetUserId } = body
 
   if (!name) {
     throw createError({
@@ -21,9 +22,9 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (!userId) {
+  if (typeof targetUserId !== 'string' || !targetUserId) {
     throw createError({
-      statusCode: 401,
+      statusCode: 400,
       statusMessage: t('error.user.notFound'),
     })
   }
@@ -41,13 +42,25 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    const targetUser = await prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true, emailVerifiedAt: true },
+    })
+
+    if (!targetUser || !targetUser.emailVerifiedAt) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: t('error.user.notFound'),
+      })
+    }
+
     const newOrganization = await prisma.organization.create({
       data: {
         name,
-        description,
+        description: typeof description === 'string' ? description : '',
         members: {
           create: {
-            userId,
+            userId: targetUser.id,
             roleId: ownerRole.id,
           },
         },

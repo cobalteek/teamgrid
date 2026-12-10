@@ -24,6 +24,9 @@ const isSaving = ref(false)
 const saveError = ref(false)
 const editingId = ref<number | undefined>()
 const variableDrafts = ref<Record<number, Record<string, number | string>>>({})
+const isDeleteConfirmOpen = ref(false)
+const isDeleteLoading = ref(false)
+const pendingDeleteRuleId = ref<number | null>(null)
 const form = reactive<BonusRulePayload>({
   name: '',
   scope: 'organization',
@@ -48,9 +51,10 @@ const scopeLabel = (scope: BonusScope) =>
   scopeOptions.value.find((item) => item.value === scope)?.label || scope
 
 function formatMoney(value: number) {
-  return new Intl.NumberFormat('ru-RU', {
+  const { settings } = useUserSettingsStore()
+    return new Intl.NumberFormat(settings.locale === 'en' ? 'en-US' : 'ru-RU', {
     style: 'currency',
-    currency: 'RUB',
+    currency: settings.currency,
     maximumFractionDigits: 2,
   }).format(value)
 }
@@ -122,13 +126,29 @@ async function saveRule() {
   }
 }
 
-async function deleteRule(ruleId: number) {
-  if (!window.confirm(t('bonus.deleteConfirm'))) return
+function requestDeleteRule(ruleId: number) {
+  pendingDeleteRuleId.value = ruleId
+  isDeleteConfirmOpen.value = true
+}
+
+function closeDeleteConfirm() {
+  isDeleteConfirmOpen.value = false
+  pendingDeleteRuleId.value = null
+  isDeleteLoading.value = false
+}
+
+async function confirmDeleteRule() {
+  const ruleId = pendingDeleteRuleId.value
+  if (ruleId === null) return
+
+  isDeleteLoading.value = true
   try {
     await bonusStore.removeRule(ruleId)
     await reload()
   } catch {
     saveError.value = true
+  } finally {
+    closeDeleteConfirm()
   }
 }
 
@@ -146,6 +166,18 @@ async function saveVariables(ruleId: number) {
 }
 
 useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
+
+watch(
+  rules,
+  (newRules) => {
+    for (const rule of newRules) {
+      if (!variableDrafts.value[rule.id]) {
+        variableDrafts.value[rule.id] = {}
+      }
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -175,7 +207,7 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
         </div>
         <button
           type="button"
-          class="min-h-11 rounded-lg bg-[var(--btn-bg)] px-4 text-sm font-semibold text-[var(--btn-text)] transition hover:bg-[var(--bg-hover-context)]"
+          class="min-h-11 cursor-pointer rounded-lg bg-[var(--btn-bg)] px-4 text-sm font-semibold text-[var(--btn-text)] transition hover:bg-[var(--bg-hover-context)]"
           @click="openCreate"
         >
           {{ $t('bonus.addRule') }}
@@ -199,7 +231,7 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
           {{ $t('bonus.scope') }}
           <select
             v-model="form.scope"
-            class="min-h-11 rounded-lg border border-[var(--input-border)] bg-[var(--bg-context)] px-3 text-[var(--input-text)]"
+            class="min-h-11 cursor-pointer rounded-lg border border-[var(--input-border)] bg-[var(--bg-context)] px-3 text-[var(--input-text)]"
             @change="onScopeChange"
           >
             <option v-for="option in scopeOptions" :key="option.value" :value="option.value">
@@ -215,7 +247,7 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
           <select
             v-model="form.positionId"
             required
-            class="min-h-11 rounded-lg border border-[var(--input-border)] bg-[var(--bg-context)] px-3 text-[var(--input-text)]"
+            class="min-h-11 cursor-pointer rounded-lg border border-[var(--input-border)] bg-[var(--bg-context)] px-3 text-[var(--input-text)]"
           >
             <option :value="null">{{ $t('select.position') }}</option>
             <option v-for="position in positions" :key="position.id" :value="position.id">
@@ -231,7 +263,7 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
           <select
             v-model="form.employeeId"
             required
-            class="min-h-11 rounded-lg border border-[var(--input-border)] bg-[var(--bg-context)] px-3 text-[var(--input-text)]"
+            class="min-h-11 cursor-pointer rounded-lg border border-[var(--input-border)] bg-[var(--bg-context)] px-3 text-[var(--input-text)]"
           >
             <option :value="null">{{ $t('select.employee') }}</option>
             <option v-for="employee in employees" :key="employee.id" :value="employee.id">
@@ -253,14 +285,14 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
         <div class="flex items-end gap-2 lg:col-span-2">
           <button
             type="submit"
-            class="min-h-11 rounded-lg bg-[var(--primary)] px-4 font-semibold text-white disabled:opacity-50"
+            class="min-h-11 cursor-pointer rounded-lg bg-[var(--primary)] px-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="isSaving"
           >
             {{ $t('btn.save') }}
           </button>
           <button
             type="button"
-            class="min-h-11 rounded-lg border border-[var(--border-main)] px-4 font-semibold text-[var(--text-soft)]"
+            class="min-h-11 cursor-pointer rounded-lg border border-[var(--border-main)] px-4 font-semibold text-[var(--text-soft)]"
             @click="isFormOpen = false"
           >
             {{ $t('btn.cancel') }}
@@ -306,15 +338,15 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
             <div class="flex shrink-0 gap-2">
               <button
                 type="button"
-                class="rounded-lg border border-[var(--border-main)] px-3 py-2 text-sm font-semibold text-[var(--text-soft)] hover:text-[var(--text-blue)]"
+                class="cursor-pointer rounded-lg border border-[var(--border-main)] px-3 py-2 text-sm font-semibold text-[var(--text-soft)] hover:text-[var(--text-blue)]"
                 @click="openEdit(rule)"
               >
                 {{ $t('btn.edit') }}
               </button>
               <button
                 type="button"
-                class="rounded-lg border border-[var(--btn-delete-bg)] px-3 py-2 text-sm font-semibold text-[var(--btn-delete-text)]"
-                @click="deleteRule(rule.id)"
+                class="cursor-pointer rounded-lg border border-[var(--btn-delete-bg)] px-3 py-2 text-sm font-semibold text-[var(--btn-delete-text)]"
+                @click="requestDeleteRule(rule.id)"
               >
                 {{ $t('btn.delete') }}
               </button>
@@ -339,7 +371,7 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
             </label>
             <button
               type="button"
-              class="min-h-10 rounded-lg bg-[var(--btn-bg)] px-3 text-sm font-semibold text-[var(--btn-text)]"
+              class="min-h-10 cursor-pointer rounded-lg bg-[var(--btn-bg)] px-3 text-sm font-semibold text-[var(--btn-text)]"
               @click="saveVariables(rule.id)"
             >
               {{ $t('bonus.saveVariables') }}
@@ -407,5 +439,13 @@ useHead({ title: computed(() => `${t('bonus.title')} — TeamGrid`) })
       </div>
       <p v-else class="mt-5 text-sm text-[var(--text-muted)]">{{ $t('ui.loading') }}</p>
     </div>
+
+    <Confirm
+      :model-value="isDeleteConfirmOpen"
+      :message="t('bonus.deleteConfirm')"
+      :is-loading="isDeleteLoading"
+      @submit="confirmDeleteRule"
+      @close="closeDeleteConfirm"
+    />
   </section>
 </template>

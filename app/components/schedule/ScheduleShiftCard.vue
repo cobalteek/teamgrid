@@ -8,6 +8,7 @@ const props = defineProps<{
 
 defineEmits<{
   (event: 'delete', shift: ShiftWithRelations): void
+  (event: 'edit', shift: ShiftWithRelations): void
 }>()
 
 const { t } = useI18n()
@@ -28,14 +29,14 @@ function positionLabel(shift: ShiftWithRelations) {
 
 <template>
   <div
-    class="rounded-md border border-l-4 border-[var(--border-main)] bg-[var(--input-bg)] px-2 py-1.5 shadow-sm transition-opacity"
+    class="cursor-pointer rounded-md border border-l-4 border-[var(--border-main)] bg-[var(--input-bg)] px-2 py-1.5 shadow-sm transition-opacity"
     :class="props.isOnVacation ? 'opacity-50 hover:opacity-100' : ''"
     :style="{
       borderLeftColor:
         props.shift.position?.color || props.shift.employee?.color || 'var(--text-blue)',
     }"
     :title="`${timeLabel(props.shift)} · ${positionLabel(props.shift)}`"
-    @click.stop
+    @click.stop="$emit('edit', props.shift)"
     @contextmenu.stop.prevent="$emit('delete', props.shift)"
   >
     <div class="text-xs font-bold text-[var(--text-main)]">

@@ -13,7 +13,6 @@ const organizationStore = useOrganizationStore()
 const organizations = computed(() => organizationStore.organizations)
 const stats = ref<Record<number, OrganizationStats>>({})
 const isLoading = ref(false)
-const isAddOrganizationModalOpen = ref(false)
 
 function roleLabel(role: OrganizationAccess['role']) {
   const labels = {
@@ -109,25 +108,6 @@ onMounted(() => {
         >
           {{ organizations.length }}
         </span>
-        <button
-          type="button"
-          class="group inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border-main)] bg-[var(--btn-bg)] px-3 text-sm font-semibold text-[var(--text-soft)] transition hover:border-[var(--text-blue)] hover:bg-[var(--bg-hover-context)] hover:text-[var(--text-blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--text-blue)] active:scale-[0.98]"
-          :aria-label="$t('ui.organization.add')"
-          @click="isAddOrganizationModalOpen = true"
-        >
-          <svg
-            class="h-4 w-4 transition-transform group-hover:rotate-90"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span class="hidden sm:inline">{{ $t('ui.organization.add') }}</span>
-        </button>
       </div>
     </div>
 
@@ -237,10 +217,4 @@ onMounted(() => {
       —
     </p>
   </section>
-  <AddOrganizationModalContent
-    v-if="auth.user"
-    :model-value="isAddOrganizationModalOpen"
-    @close="isAddOrganizationModalOpen = false"
-    @submit="void loadOrganizations(true)"
-  />
 </template>

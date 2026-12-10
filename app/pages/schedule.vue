@@ -16,6 +16,8 @@ const isAddVacationModalOpen = ref(false)
 const isEditOrganizationModalOpen = ref(false)
 const isDeleteShiftsModalOpen = ref(false)
 const selectedShiftEmployeeId = ref('')
+const selectedShiftId = ref('')
+const isEditShiftModalOpen = ref(false)
 const todayKey = new Date().toISOString().split('T')[0] ?? ''
 const infoDate = ref({
   dateStr: todayKey,
@@ -47,6 +49,16 @@ function openAddShiftFromCell(payload: { dateStr: string; employeeId: string }) 
 function closeAddShift() {
   selectedShiftEmployeeId.value = ''
   isAddShiftModalOpen.value = false
+}
+
+function openEditShift(shift: { id: string }) {
+  selectedShiftId.value = shift.id
+  isEditShiftModalOpen.value = true
+}
+
+function closeEditShift() {
+  selectedShiftId.value = ''
+  isEditShiftModalOpen.value = false
 }
 </script>
 
@@ -97,7 +109,7 @@ function closeAddShift() {
           {{ $t('btn.deleteShifts') }}
         </button>
       </div>
-      <ScheduleTable @add-shift="openAddShiftFromCell" />
+      <ScheduleTable @add-shift="openAddShiftFromCell" @edit-shift="openEditShift" />
     </div>
     <div
       class="flex min-h-[50vh] items-center justify-center rounded-2xl border border-[var(--border-main)] bg-[var(--bg-context)] p-6 text-center md:hidden"
@@ -136,6 +148,11 @@ function closeAddShift() {
     <DeleteShiftsModalContent
       :model-value="isDeleteShiftsModalOpen"
       @close="isDeleteShiftsModalOpen = false"
+    />
+    <EditShiftModalContent
+      :model-value="isEditShiftModalOpen"
+      :shift-id="selectedShiftId"
+      @close="closeEditShift"
     />
   </div>
 </template>

@@ -8,18 +8,25 @@ datasource db {
 }
 
 model User {
-  id       String @id @default(cuid())
-  email    String @unique
-  password String
-  name     String
-  gender   String
+  id               String  @id @default(cuid())
+  email            String  @unique
+  password         String
+  name             String
+  gender           String
+  isDeveloperAdmin Boolean @default(false)
 
-  locale                        String  @default("ru")
-  theme                         String  @default("dark")
-  timeFormat                    String  @default("24h")
-  dateFormat                    String  @default("dmy")
-  weekStartsOn                  String  @default("monday")
-  excludeRussianFiveTwoHolidays Boolean @default(false)
+  locale                           String  @default("ru")
+  theme                            String  @default("dark")
+  timeFormat                       String  @default("24h")
+  dateFormat                       String  @default("dmy")
+  weekStartsOn                     String  @default("monday")
+  excludeRussianFiveTwoHolidays    Boolean @default(false)
+  sharePersonalShiftsByDefault     Boolean @default(false)
+  currency                         String  @default("RUB")
+  salaryType                       String  @default("none")
+  salaryAmount                     Float?
+  showOrganizationShifts           Boolean @default(false)
+  organizationShiftOrganizationIds Json    @default("[]")
 
   createdAt DateTime @default(now())
 
@@ -31,21 +38,27 @@ model User {
   PasswordResetSession    PasswordResetSession[]
   tokenVersion            Int                      @default(0)
   memberships             OrganizationMember[]
+  createdGroups           Group[]                  @relation("GroupCreatedBy")
+  groupMemberships        GroupMember[]
+  groupInvites            GroupInvite[]            @relation("GroupInviteCreatedBy")
+  createdGroupEvents      GroupEvent[]             @relation("GroupEventCreatedBy")
+  personalShifts          PersonalShift[]
   consents                ConsentRecord[]
   createdNotifications    Notification[]           @relation("NotificationCreatedBy")
   notificationRecipients  NotificationRecipient[]
 }
 
 model Employee {
-  id           String  @id @default(cuid())
-  name         String
-  surname      String
-  middlename   String
-  email        String
-  color        String
-  sortOrder    Int     @default(0)
-  salaryType   String?
-  salaryAmount Float?
+  id                 String  @id @default(cuid())
+  name               String
+  surname            String
+  middlename         String
+  email              String
+  color              String
+  sortOrder          Int     @default(0)
+  salaryType         String?
+  salaryAmount       Float?
+  unpaidBreakMinutes Int?
 
   positionId Int?
   position   Position? @relation(fields: [positionId], references: [id], onDelete: SetNull)
@@ -68,9 +81,10 @@ model Shift {
   positionId     Int?
   organizationId Int
 
-  allDay    Boolean @default(true)
-  startTime Int?
-  endTime   Int?
+  allDay             Boolean @default(true)
+  startTime          Int?
+  endTime            Int?
+  unpaidBreakMinutes Int?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   employee     Employee?    @relation(fields: [employeeId], references: [id], onDelete: SetNull)
@@ -93,13 +107,14 @@ model Vacation {
 }
 
 model Position {
-  id             Int     @id @default(autoincrement())
-  name           String
-  fullName       String
-  organizationId Int
-  color          String
-  salaryType     String?
-  salaryAmount   Float?
+  id                 Int     @id @default(autoincrement())
+  name               String
+  fullName           String
+  organizationId     Int
+  color              String
+  salaryType         String?
+  salaryAmount       Float?
+  unpaidBreakMinutes Int?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   employees    Employee[]
@@ -121,6 +136,107 @@ model Organization {
   vacations   Vacation[]
   bonusRules  BonusRule[]
   bonusMonths BonusMonth[]
+}
+
+enum GroupRole {
+  owner
+  admin
+  member
+}
+
+model Group {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String   @default("")
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy   User              @relation("GroupCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  members     GroupMember[]
+  invites     GroupInvite[]
+  shiftShares GroupShiftShare[]
+  events      GroupEvent[]
+
+  @@index([createdById])
+}
+
+model GroupMember {
+  groupId  Int
+  userId   String
+  role     GroupRole @default(member)
+  joinedAt DateTime  @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+model GroupInvite {
+  id          String    @id @default(cuid())
+  groupId     Int
+  createdById String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("GroupInviteCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([groupId, expiresAt])
+}
+
+model PersonalShift {
+  id                 String   @id @default(cuid())
+  userId             String
+  date               DateTime
+  title              String
+  note               String?
+  allDay             Boolean  @default(true)
+  startTime          Int?
+  endTime            Int?
+  unpaidBreakMinutes Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shares GroupShiftShare[]
+
+  @@index([userId, date])
+}
+
+model GroupShiftShare {
+  groupId         Int
+  personalShiftId String
+  sharedAt        DateTime @default(now())
+
+  group         Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  personalShift PersonalShift @relation(fields: [personalShiftId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, personalShiftId])
+  @@index([personalShiftId])
+}
+
+model GroupEvent {
+  id          String   @id @default(cuid())
+  groupId     Int
+  createdById String
+  date        DateTime
+  title       String
+  note        String?
+  allDay      Boolean  @default(true)
+  startTime   Int?
+  endTime     Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("GroupEventCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([groupId, date])
 }
 
 model BonusRule {

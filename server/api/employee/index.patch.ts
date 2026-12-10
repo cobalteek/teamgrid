@@ -3,6 +3,7 @@ import { requireUser } from '~~/server/utils/auth'
 import { isValidEmail, isValidName } from '~~/shared/utils/validation'
 import { requireOrganizationRole } from '~~/server/utils/member'
 import { parseSalaryConfig } from '~~/server/utils/salary'
+import { isUnpaidBreakValueProvided, parseUnpaidBreakMinutes } from '~~/shared/utils/unpaidBreak'
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireUser(event)
@@ -24,6 +25,10 @@ export default defineEventHandler(async (event) => {
     const surname = typeof body?.surname === 'string' ? body.surname.trim() : ''
     const middlename = typeof body?.middlename === 'string' ? body.middlename.trim() : ''
     const salary = parseSalaryConfig(body, t('error.salary.invalid'), { preserveNone: true })
+    const unpaidBreakMinutes = parseUnpaidBreakMinutes(body?.unpaidBreakMinutes)
+    if (isUnpaidBreakValueProvided(body?.unpaidBreakMinutes) && unpaidBreakMinutes === null) {
+      throw createError({ statusCode: 400, statusMessage: t('error.shift.invalidUnpaidBreak') })
+    }
     const positionId = typeof body?.positionId === 'number' ? body.positionId : -1
     console.log(positionId)
     if (!name || !email) {
@@ -43,7 +48,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: t('error.auth.nameLength') })
     }
 
-    if(positionId === -1) {
+    if (positionId === -1) {
       throw createError({
         statusCode: 400,
         statusMessage: t('error.position.notFound'),
@@ -115,13 +120,13 @@ export default defineEventHandler(async (event) => {
     }
 
     const position = await prisma.position.findUnique({
-        where: {
-          id: positionId,
-          organizationId,
-        },
-      })
+      where: {
+        id: positionId,
+        organizationId,
+      },
+    })
 
-      if (!position) {
+    if (!position) {
       throw createError({
         statusCode: 404,
         statusMessage: 'error.position.notFound',
@@ -135,6 +140,7 @@ export default defineEventHandler(async (event) => {
       email,
       position: { connect: { id: position.id } },
       ...salary,
+      unpaidBreakMinutes,
     }
 
     const updatedEmployee = await prisma.employee.update({

@@ -1,4 +1,6 @@
 import {
+  currencyOptions,
+  personalSalaryTypes,
   dateFormats,
   timeFormats,
   userLocales,
@@ -6,9 +8,21 @@ import {
   weekStartOptions,
   type UserSettings,
 } from '~~/types/user-settings'
+import { normalizeSalaryAmount } from '~~/types/salary'
 
-const settingsKeys = ['locale', 'theme', 'timeFormat', 'dateFormat', 'weekStartsOn'] as const
-const booleanSettingsKeys = ['excludeRussianFiveTwoHolidays'] as const
+const settingsKeys = [
+  'locale',
+  'theme',
+  'timeFormat',
+  'dateFormat',
+  'weekStartsOn',
+  'currency',
+] as const
+const booleanSettingsKeys = [
+  'excludeRussianFiveTwoHolidays',
+  'sharePersonalShiftsByDefault',
+  'showOrganizationShifts',
+] as const
 
 type SettingsKey = (typeof settingsKeys)[number]
 
@@ -18,6 +32,7 @@ const allowedValues: Record<SettingsKey, readonly string[]> = {
   timeFormat: timeFormats,
   dateFormat: dateFormats,
   weekStartsOn: weekStartOptions,
+  currency: currencyOptions,
 }
 
 export function parseUserSettings(body: Record<string, unknown>) {
@@ -47,6 +62,50 @@ export function parseUserSettings(body: Record<string, unknown>) {
     }
 
     update[key] = body[key]
+  }
+
+  if (body.salaryType !== undefined) {
+    if (
+      typeof body.salaryType !== 'string' ||
+      !personalSalaryTypes.includes(body.salaryType as never)
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'error.user.settingsInvalid',
+      })
+    }
+
+    update.salaryType = body.salaryType as UserSettings['salaryType']
+  }
+
+  if (body.salaryAmount !== undefined) {
+    const salaryAmount = normalizeSalaryAmount(body.salaryAmount)
+    if (body.salaryAmount !== null && salaryAmount === null) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'error.user.settingsInvalid',
+      })
+    }
+
+    update.salaryAmount = salaryAmount
+  }
+
+  if (body.organizationShiftOrganizationIds !== undefined) {
+    if (
+      !Array.isArray(body.organizationShiftOrganizationIds) ||
+      body.organizationShiftOrganizationIds.some(
+        (organizationId) => !Number.isInteger(organizationId) || organizationId <= 0,
+      )
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'error.user.settingsInvalid',
+      })
+    }
+
+    update.organizationShiftOrganizationIds = [
+      ...new Set(body.organizationShiftOrganizationIds as number[]),
+    ]
   }
 
   return update

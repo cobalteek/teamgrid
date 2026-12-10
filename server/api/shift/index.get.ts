@@ -71,6 +71,7 @@ export default defineEventHandler(async (event) => {
               color: true,
               salaryType: true,
               salaryAmount: true,
+              unpaidBreakMinutes: true,
             },
           },
 
@@ -81,6 +82,7 @@ export default defineEventHandler(async (event) => {
               color: true,
               salaryType: true,
               salaryAmount: true,
+              unpaidBreakMinutes: true,
             },
           },
           organization: {
@@ -92,6 +94,7 @@ export default defineEventHandler(async (event) => {
           allDay: true,
           startTime: true,
           endTime: true,
+          unpaidBreakMinutes: true,
         },
       })
 
@@ -133,6 +136,7 @@ export default defineEventHandler(async (event) => {
             color: true,
             salaryType: true,
             salaryAmount: true,
+            unpaidBreakMinutes: true,
           },
         },
 
@@ -143,6 +147,7 @@ export default defineEventHandler(async (event) => {
             color: true,
             salaryType: true,
             salaryAmount: true,
+            unpaidBreakMinutes: true,
           },
         },
         organization: {
@@ -154,6 +159,7 @@ export default defineEventHandler(async (event) => {
         allDay: true,
         startTime: true,
         endTime: true,
+        unpaidBreakMinutes: true,
       },
     })
 
@@ -172,6 +178,7 @@ export default defineEventHandler(async (event) => {
       allDay: shift.allDay,
       startTime: shift.startTime,
       endTime: shift.endTime,
+      unpaidBreakMinutes: shift.unpaidBreakMinutes,
       employee: shift.employee
         ? {
             id: shift.employee?.id,
@@ -183,6 +190,7 @@ export default defineEventHandler(async (event) => {
             color: shift.employee?.color,
             salaryType: shift.employee?.salaryType,
             salaryAmount: shift.employee?.salaryAmount,
+            unpaidBreakMinutes: shift.employee?.unpaidBreakMinutes,
           }
         : null,
       position: shift.position
@@ -192,6 +200,7 @@ export default defineEventHandler(async (event) => {
             color: shift.position?.color,
             salaryType: shift.position?.salaryType,
             salaryAmount: shift.position?.salaryAmount,
+            unpaidBreakMinutes: shift.position?.unpaidBreakMinutes,
           }
         : null,
     }))
