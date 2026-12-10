@@ -143,7 +143,7 @@ async function createGroupEvent(payload: GroupEventPayload) {
 
 async function createInvite() {
   const result = await groupStore.createInvite(groupId)
-  inviteLink.value = `${window.location.origin}/groups/invite/${result.token}`
+  inviteLink.value = `${window.location.origin}/teamgrid/groups/invite/${result.token}`
   copied.value = false
 }
 
